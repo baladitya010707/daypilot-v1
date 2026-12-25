@@ -1,0 +1,3 @@
+-- Optional local verification seed note.
+-- Do NOT insert hardcoded production users here.
+-- Test users should be created via Supabase Auth (signup / Admin API) during Stage 2 RLS verification.
