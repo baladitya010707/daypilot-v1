@@ -283,3 +283,18 @@ async def test_meal_clock_in_profile_timezone(phrase, hour):
     assert tasks[0].scheduled_at == datetime(2026, 12, 22, hour, 30, tzinfo=timezone.utc) - timedelta(hours=5, minutes=30)
     assert not tasks[0].needs_confirmation
     assert tasks[0].warnings == []
+
+
+@pytest.mark.parametrize("phrase, hour", [
+    ("You should remind me to finish the report at 7 PM", 19),
+    ("Set a reminder to finish the report", None),
+])
+async def test_requested_reminder_uses_exact_time_or_waits_for_review(phrase, hour):
+    drafts, _ = await RuleBasedProvider().extract(
+        text=phrase, selected_date=REF_NOW.date(), reference_now=REF_NOW,
+        timezone_name="UTC", default_reminder_minutes=15,
+    )
+    draft, = drafts
+    assert draft.title == "Finish the report"
+    assert draft.reminder_requested
+    assert draft.suggested_remind_at == (REF_NOW.replace(hour=hour, minute=0) if hour else None)

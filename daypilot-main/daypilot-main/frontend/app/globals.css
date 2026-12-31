@@ -42,3 +42,5 @@ input,select,textarea{min-width:0;color:var(--ink);background:#fffefa;border:1px
   scroll-behavior: auto !important;
  }
 }
+
+.pending-reminder{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding:.65rem 0;border-top:1px solid #dbcf9e}.pending-reminder strong{overflow-wrap:anywhere}.pending-reminder span{white-space:nowrap;font-variant-numeric:tabular-nums}

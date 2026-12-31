@@ -83,6 +83,14 @@ def test_reminder_local_date_boundaries(make_client) -> None:
     res_09 = client.get("/api/v1/reminders", params={"start_date": "2027-01-09", "end_date": "2027-01-09"}).json()
     assert len(res_09["data"]) == 0
 
+    def pending(day):
+        return client.get("/api/v1/dashboard", params={"date": day}).json()["data"]["pending_reminders"]
+
+    assert pending("2027-01-09") == []
+    assert [r["task_id"] for r in pending("2027-01-10")] == [task["id"]]
+    client.patch(f"/api/v1/tasks/{task['id']}", json={"status": "completed"})
+    assert pending("2027-01-10") == []
+
 
 async def test_worker_atomic_claim_dedup_and_concurrent_workers(make_client, test_settings, db_state) -> None:
     client = make_client(USER_A)

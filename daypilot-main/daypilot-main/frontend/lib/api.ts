@@ -105,7 +105,10 @@ function extract(text:string,day:string,zone:string):Extraction{
   const m=title.match(/\b(at|by)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
   let instant:string|null=null;
   if(m){const h=Number(m[2]);const min=Number(m[3]??0);if(h>=1&&h<=12&&min<60){const hh=String(h%12+(m[4].toLowerCase()==='pm'?12:0)).padStart(2,'0');instant=toInstant(plan+'T'+hh+':'+String(min).padStart(2,'0'),zone);title=title.replace(m[0],'').trim();}}
-  const result:DraftTask={title:title||chunk,plan_date:plan,description:null,category:null,priority:null,scheduled_at:m?.[1].toLowerCase()==='at'?instant:null,due_at:m?.[1].toLowerCase()==='by'?instant:null,estimated_duration_minutes:null,suggested_remind_at:null,needs_confirmation:true,warnings:[]};
+  const request=/^(?:you should\s+)?(?:remind me|notify me|(?:set|add|create) (?:a )?reminder)(?:\s+to)?\s*/i;
+  const reminderRequested=request.test(title);
+  title=title.replace(request,'');
+  const result:DraftTask={title:title||chunk,plan_date:plan,description:null,category:null,priority:null,scheduled_at:m?.[1].toLowerCase()==='at'?instant:null,due_at:m?.[1].toLowerCase()==='by'?instant:null,estimated_duration_minutes:null,reminder_requested:reminderRequested,suggested_remind_at:reminderRequested?instant:null,needs_confirmation:true,warnings:[]};
   return result;
  });
  return {tasks,provider:'rule_based',warnings:['Demo uses a limited parser. Review every date and time before saving.']};
@@ -129,7 +132,8 @@ export const mock:Api={async request<T>(method:string,path:string,body?:unknown,
   const date=String(query.date??dateInZone(new Date(),s.profile.timezone));
   const tasks=s.tasks.filter(t=>t.plan_date===date);
   const overdue=s.tasks.filter(t=>t.status==='pending'&&t.due_at&&Date.parse(t.due_at)<Date.now());
-  const data:Dashboard={date,total_tasks:tasks.length,completed_tasks:tasks.filter(t=>t.status==='completed').length,pending_tasks:tasks.filter(t=>t.status==='pending').length,overdue_count:overdue.length,unread_notifications:s.notifications.filter(n=>!n.read_at).length,tasks,overdue_tasks:overdue.slice(0,10),upcoming_reminders:s.reminders.filter(r=>r.status==='pending'&&Date.parse(r.remind_at)>Date.now()).sort((a,b)=>a.remind_at.localeCompare(b.remind_at)).slice(0,10)};
+  const pending=s.reminders.filter(r=>r.status==='pending'&&dateInZone(new Date(r.remind_at),s.profile.timezone)===date).sort((a,b)=>a.remind_at.localeCompare(b.remind_at));
+  const data:Dashboard={date,pending_reminders:pending.slice(0,5),total_tasks:tasks.length,completed_tasks:tasks.filter(t=>t.status==='completed').length,pending_tasks:tasks.filter(t=>t.status==='pending').length,overdue_count:overdue.length,unread_notifications:s.notifications.filter(n=>!n.read_at).length,tasks,overdue_tasks:overdue.slice(0,10),upcoming_reminders:s.reminders.filter(r=>r.status==='pending'&&Date.parse(r.remind_at)>Date.now()).sort((a,b)=>a.remind_at.localeCompare(b.remind_at)).slice(0,10)};
   return reply(data);
  }
  if(path==='/tasks/bulk'&&method==='POST'){

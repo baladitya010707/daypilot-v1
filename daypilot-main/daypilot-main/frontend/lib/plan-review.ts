@@ -52,7 +52,7 @@ export function selectTarget(row:Review, id:string, zone:string):Review {
     source_date:source.plan_date,source_title:null,source_time:null,
     changes:[...(draft.title!==source.title?['title' as const]:[]),...(draft.description?['append_notes' as const]:[])],
   },zone):copy(draft);
-  return {...row,choice:{...choice,required},source,task,editing:!!source&&!Object.keys(changes(source,task)).length};
+  return {...row,choice:{...choice,required},source,task,editing:row.enabled||!!source&&!Object.keys(changes(source,task)).length};
 }
 
 function findTarget(tasks:Task[], edit:EditIntent, zone:string){
@@ -98,13 +98,13 @@ export async function prepareReview(drafts:DraftTask[], text:string, date:string
     const day=edit?.source_date??d.plan_date;
     if(!days.has(day))days.set(day,list(day));
     const tasks=(await days.get(day)!).filter(t=>t.plan_date===day&&t.status==='pending');
-    const row:Review={id:crypto.randomUUID(),task:copy(d),reminder:localInput(d.suggested_remind_at,zone),enabled:false,warnings:d.warnings??[]};
+    const row:Review={id:crypto.randomUUID(),task:copy(d),reminder:localInput(d.suggested_remind_at,zone),enabled:!!d.reminder_requested,editing:!!d.reminder_requested,warnings:d.warnings??[]};
     if(edit){
       if(!tasks.length)throw Error('No pending tasks found for '+day+'. Check the date or name of the task to update.');
       const matches=findTarget(tasks,edit,zone);
       row.choice={draft:d,edit,candidates:matches.length?matches:tasks,required:true};
       if(!matches.length)row.warnings=[...row.warnings,'Choose the original task. I couldn’t match it with confidence.'];
-      if(!edit.changes.length)row.warnings=[...row.warnings,'Review the original task and enter the change you want.'];
+      if(!edit.changes.length&&!row.enabled)row.warnings=[...row.warnings,'Review the original task and enter the change you want.'];
       rows.push(selectTarget(row,matches.length===1?matches[0].id:'',zone));
     }else{
       const collisions=tasks.filter(t=>norm(t.title)===norm(d.title)||[t.scheduled_at,t.due_at].some(at=>

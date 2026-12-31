@@ -61,6 +61,7 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
                     "scheduled_at": {"type": "STRING", "nullable": True},
                     "due_at": {"type": "STRING", "nullable": True},
                     "estimated_duration_minutes": {"type": "INTEGER", "nullable": True},
+                    "reminder_requested": {"type": "BOOLEAN"},
                     "suggested_remind_at": {"type": "STRING", "nullable": True},
                     "needs_confirmation": {"type": "BOOLEAN"},
                     "warnings": {"type": "ARRAY", "items": {"type": "STRING"}},
@@ -75,6 +76,7 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
                     "scheduled_at",
                     "due_at",
                     "estimated_duration_minutes",
+                    "reminder_requested",
                     "suggested_remind_at",
                     "needs_confirmation",
                     "warnings",
@@ -127,7 +129,10 @@ def _build_system_instruction(
         "warning and needs_confirmation=false. Never infer a missing clock time for 'lunch' alone. Only when "
         "both readings remain plausible (e.g. 'alarm at 1:30' with no context), leave that time null, set "
         "needs_confirmation=true and ask a short question such as '1:30 AM or 1:30 PM?' in warnings.\n"
-        "10. `suggested_remind_at` is an editable suggestion only: if explicitly requested, honor it; "
+        "10. Set reminder_requested true only for actions the speaker explicitly wants a reminder for, including you should remind me. "
+        "Use the requested reminder time exactly. When no time can be resolved, leave suggested_remind_at null for review. "
+        "For a reminder about an explicitly existing task, identify it with edit and leave changes empty unless another change was requested. "
+        "`suggested_remind_at` is an editable suggestion only: if explicitly requested, honor it; "
         f"if a concrete future `scheduled_at` or `due_at` exists and default lead minutes > 0, "
         f"you may suggest {default_reminder_minutes} minutes before it (only if in the future).\n"
         "11. Suggested categories: Academics, Development, Club, Fitness, Personal, Other.\n"

@@ -375,6 +375,7 @@ class DraftTask(BaseModel):
     scheduled_at: UtcInstant | None = None
     due_at: UtcInstant | None = None
     estimated_duration_minutes: int | None = Field(default=None, ge=1, le=1440)
+    reminder_requested: bool = False
     suggested_remind_at: UtcInstant | None = None
     needs_confirmation: bool = False
     warnings: list[str] = Field(default_factory=list)
@@ -422,4 +423,5 @@ class Dashboard(BaseModel):
     unread_notifications: int
     tasks: list[Task]
     overdue_tasks: list[Task]
+    pending_reminders: list[Reminder] = Field(default_factory=list)
     upcoming_reminders: list[Reminder]

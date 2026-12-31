@@ -503,6 +503,11 @@ class RuleBasedProvider(TaskExtractionProvider):
             explicit_remind_time: time | None = None
             explicit_lead_minutes: int | None = None
             rem_match = _EXPLICIT_REMIND_RE.search(segment)
+            request_prefix = re.search(
+                r"\b(?:you should\s+)?(?:remind me|notify me|(?:set|add|create) (?:a )?reminder)(?:\s+to)?\b",
+                segment, re.IGNORECASE,
+            )
+            reminder_requested = bool(request_prefix or rem_match)
             if rem_match:
                 removable.append(rem_match.group(0))
                 if rem_match.group(1):
@@ -593,11 +598,15 @@ class RuleBasedProvider(TaskExtractionProvider):
                 candidate = anchor - timedelta(minutes=explicit_lead_minutes)
                 if candidate > reference_now:
                     suggested_remind_at = candidate
+            elif reminder_requested:
+                suggested_remind_at = anchor if anchor and anchor > reference_now and not rem_match else None
             elif anchor is not None and default_reminder_minutes > 0:
                 candidate = anchor - timedelta(minutes=default_reminder_minutes)
                 if candidate > reference_now:
                     suggested_remind_at = candidate
 
+            if request_prefix:
+                removable.append(request_prefix.group())
             title = _clean_title(segment, removable)
             priority = _detect_priority(segment)
             category = _detect_category(segment)
@@ -612,6 +621,7 @@ class RuleBasedProvider(TaskExtractionProvider):
                     scheduled_at=scheduled_at,
                     due_at=due_at,
                     estimated_duration_minutes=duration_minutes,
+                    reminder_requested=reminder_requested,
                     suggested_remind_at=suggested_remind_at,
                     needs_confirmation=needs_confirmation,
                     warnings=warnings,

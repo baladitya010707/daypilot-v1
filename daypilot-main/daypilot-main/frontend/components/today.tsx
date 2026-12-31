@@ -1,7 +1,7 @@
 'use client';
 import { motion, useReducedMotion } from 'motion/react';
 import { ArrowDownRight, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Mic, PenLine, Bell, CircleCheck, AlertCircle, Layers3 } from 'lucide-react';
-import { addDays, dateInZone, dayLabel, instantLabel, type Dashboard, type Task } from '../lib/model';
+import { addDays, dayLabel, instantLabel, type Dashboard, type Task } from '../lib/model';
 import { Empty, Tick } from './ui';
 // Offset contours form two interlaced waves around the microphone.
 // Rotate the whole layers so the browser can composite them without redrawing each path.
@@ -62,7 +62,7 @@ export function TodayView({selected,today,onDate,dash,zone,onVoice,onType,onEdit
  const timed=dash.tasks.filter(t=>t.scheduled_at||t.due_at).sort((a,b)=>(a.scheduled_at??a.due_at??'').localeCompare(b.scheduled_at??b.due_at??''));
  const untimed=dash.tasks.filter(t=>!t.scheduled_at&&!t.due_at);
  const pct=dash.total_tasks?Math.round(dash.completed_tasks/dash.total_tasks*100):0;
- const next=dash.upcoming_reminders[0];
+ const pending=dash.pending_reminders??[];
  const rows=(tasks:Task[])=>tasks.map(t=><TaskRow key={t.id} task={t} zone={zone} onEdit={()=>onEdit(t)} onToggle={()=>onToggle(t)}/>);
  return <>
   <CaptureBanner onVoice={onVoice} onType={onType}/>
@@ -81,8 +81,9 @@ export function TodayView({selected,today,onDate,dash,zone,onVoice,onType,onEdit
      <div><strong>{dash.completed_tasks} of {dash.total_tasks}</strong><p>tasks completed</p></div></div>
     <div className="progress-caption"><span className="status-dot"/> {dash.pending_tasks} remaining</div>
    </section>
-   <section className="insight-card reminder-card"><div className="card-label"><Bell size={17}/> Next reminder</div>
-    {next?<><div className="reminder-time">{dayLabel(dateInZone(new Date(next.remind_at),zone),{month:'short',day:'numeric'})}</div><strong>{next.task_title}</strong><p><Clock3 size={14}/> {instantLabel(next.remind_at,zone)}</p></>:<p>No upcoming reminders yet.</p>}
+   <section className="insight-card reminder-card"><div className="card-label"><Bell size={17}/> Pending reminders</div>
+    <p>{dayLabel(selected,{weekday:'long',month:'short',day:'numeric'})}</p>
+    {pending.length?pending.map(r=><div className="pending-reminder" key={r.id}><strong>{r.task_title}</strong><span>{instantLabel(r.remind_at,zone)}</span></div>):<p>No reminders pending for this day.</p>}
     <button className="text-link" onClick={()=>onNavigate('/reminders')}>View reminders <ArrowRight size={15}/></button>
    </section>
    {dash.overdue_count>0&&<section className="insight-card overdue-card"><div className="card-label"><AlertCircle size={17}/> Overdue</div><strong>{dash.overdue_count} {dash.overdue_count===1?'task needs':'tasks need'} attention</strong>{dash.overdue_tasks.map(t=><button className="overdue-item" key={t.id} onClick={()=>onEdit(t)}>{t.title}</button>)}</section>}

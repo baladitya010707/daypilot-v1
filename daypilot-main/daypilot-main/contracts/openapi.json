@@ -23,6 +23,13 @@
             "title": "Overdue Tasks",
             "type": "array"
           },
+          "pending_reminders": {
+            "items": {
+              "$ref": "#/components/schemas/Reminder"
+            },
+            "title": "Pending Reminders",
+            "type": "array"
+          },
           "pending_tasks": {
             "title": "Pending Tasks",
             "type": "integer"
@@ -237,6 +244,11 @@
               }
             ],
             "title": "Priority"
+          },
+          "reminder_requested": {
+            "default": false,
+            "title": "Reminder Requested",
+            "type": "boolean"
           },
           "scheduled_at": {
             "anyOf": [
